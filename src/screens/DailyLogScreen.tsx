@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { useDailyLog } from '../hooks/useDailyLog'
 import { MEAL_TYPES } from '../api/types'
+import { useEntryFormStore } from '../store/entryFormStore'
 import DateNav from '../components/DateNav'
 import SummaryCard from '../components/SummaryCard'
 import MealSection from '../components/MealSection'
+import EntryFormScreen from './EntryFormScreen'
 
 export default function DailyLogScreen() {
   const [date, setDate] = useState(new Date())
   const dateStr = format(date, 'yyyy-MM-dd')
+  const openForCreate = useEntryFormStore((s) => s.openForCreate)
 
   const { entries, goals, isLoading } = useDailyLog(dateStr)
 
@@ -40,9 +43,18 @@ export default function DailyLogScreen() {
                 entries={entries.filter((e) => e.meal_type === type)}
               />
             ))}
+
+            <button
+              onClick={() => openForCreate(dateStr)}
+              className="w-full bg-emerald-500 text-white py-3 rounded-lg font-medium hover:bg-emerald-600"
+            >
+              + Add Entry
+            </button>
           </>
         )}
       </div>
+
+      <EntryFormScreen />
     </div>
   )
 }
