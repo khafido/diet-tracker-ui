@@ -1,8 +1,48 @@
+import { useState } from 'react'
+import { format } from 'date-fns'
+import { useDailyLog } from '../hooks/useDailyLog'
+import { MEAL_TYPES } from '../api/types'
+import DateNav from '../components/DateNav'
+import SummaryCard from '../components/SummaryCard'
+import MealSection from '../components/MealSection'
+
 export default function DailyLogScreen() {
+  const [date, setDate] = useState(new Date())
+  const dateStr = format(date, 'yyyy-MM-dd')
+
+  const { entries, goals, isLoading } = useDailyLog(dateStr)
+
+  const totals = entries.reduce(
+    (acc, e) => ({
+      calories: acc.calories + e.calories,
+      protein: acc.protein + e.protein,
+      carbs: acc.carbs + e.carbs,
+      fat: acc.fat + e.fat,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  )
+
   return (
-    <div className="p-4">
-      <h1 className="text-2xl font-bold">Daily Log</h1>
-      <p className="text-gray-500 mt-2">Coming in Phase 3...</p>
+    <div className="min-h-screen bg-gray-100">
+      <DateNav date={date} onChange={setDate} />
+
+      <div className="max-w-lg mx-auto p-4 space-y-4">
+        {isLoading ? (
+          <p className="text-center text-gray-500 py-8">Loading...</p>
+        ) : (
+          <>
+            <SummaryCard goals={goals} totals={totals} />
+
+            {MEAL_TYPES.map((type) => (
+              <MealSection
+                key={type}
+                type={type}
+                entries={entries.filter((e) => e.meal_type === type)}
+              />
+            ))}
+          </>
+        )}
+      </div>
     </div>
   )
 }
