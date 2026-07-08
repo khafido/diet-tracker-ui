@@ -25,6 +25,16 @@ export interface UserGoals {
   fat: number | null
 }
 
+export interface FoodPreset {
+  id: number
+  user_id: number
+  name: string
+  calories_per_100g: number | null
+  protein_per_100g: number | null
+  carbs_per_100g: number | null
+  fat_per_100g: number | null
+}
+
 export type MealType = FoodEntry['meal_type']
 
 export const MEAL_TYPES: readonly MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'] as const

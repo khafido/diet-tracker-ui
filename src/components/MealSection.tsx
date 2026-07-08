@@ -2,6 +2,7 @@ import type { FoodEntry, MealType } from '../api/types'
 import { MEAL_LABELS } from '../api/types'
 import { useEntryFormStore } from '../store/entryFormStore'
 import { useDeleteEntry } from '../hooks/useEntryMutations'
+import { useCreatePreset } from '../hooks/usePresets'
 
 interface MealSectionProps {
   type: MealType
@@ -15,6 +16,7 @@ function fmtOpt(val: number | null): string {
 export default function MealSection({ type, entries }: MealSectionProps) {
   const openForEdit = useEntryFormStore((s) => s.openForEdit)
   const deleteMutation = useDeleteEntry()
+  const createPresetMutation = useCreatePreset()
 
   return (
     <div className="bg-white rounded-lg shadow p-4">
@@ -50,6 +52,22 @@ export default function MealSection({ type, entries }: MealSectionProps) {
                   title="Edit"
                 >
                   Edit
+                </button>
+                <button
+                  onClick={() => {
+                    createPresetMutation.mutate({
+                      name: entry.name,
+                      calories_per_100g: entry.calories_per_100g,
+                      protein_per_100g: entry.protein_per_100g,
+                      carbs_per_100g: entry.carbs_per_100g,
+                      fat_per_100g: entry.fat_per_100g,
+                    })
+                  }}
+                  disabled={createPresetMutation.isPending}
+                  className="text-emerald-500 hover:text-emerald-700 text-xs"
+                  title="Save as preset"
+                >
+                  Save
                 </button>
                 <button
                   onClick={() => {

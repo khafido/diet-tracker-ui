@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useDailyLog } from '../hooks/useDailyLog'
 import { MEAL_TYPES } from '../api/types'
@@ -9,7 +10,13 @@ import MealSection from '../components/MealSection'
 import EntryFormScreen from './EntryFormScreen'
 
 export default function DailyLogScreen() {
-  const [date, setDate] = useState(new Date())
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const [date, setDate] = useState(() => {
+    const param = searchParams.get('date')
+    return param ? new Date(param + 'T00:00:00') : new Date()
+  })
+
   const dateStr = format(date, 'yyyy-MM-dd')
   const openForCreate = useEntryFormStore((s) => s.openForCreate)
 
@@ -25,13 +32,18 @@ export default function DailyLogScreen() {
     { calories: 0, protein: 0, carbs: 0, fat: 0 },
   )
 
+  const handleDateChange = (newDate: Date) => {
+    setDate(newDate)
+    setSearchParams({ date: format(newDate, 'yyyy-MM-dd') }, { replace: true })
+  }
+
   return (
     <div className="min-h-screen bg-gray-100">
-      <DateNav date={date} onChange={setDate} />
+      <DateNav date={date} onChange={handleDateChange} />
 
-      <div className="max-w-lg mx-auto p-4 space-y-4">
+      <div className="max-w-lg mx-auto p-4 space-y-4 pb-24">
         {isLoading ? (
-          <p className="text-center text-gray-500 py-8">Loading...</p>
+          <p className="text-center text-gray-500 pt-8">Loading...</p>
         ) : (
           <>
             <SummaryCard goals={goals} totals={totals} />

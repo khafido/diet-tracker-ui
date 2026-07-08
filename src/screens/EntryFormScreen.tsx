@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { useEntryFormStore } from '../store/entryFormStore'
 import { useCreateEntry, useUpdateEntry } from '../hooks/useEntryMutations'
+import { useCreatePreset } from '../hooks/usePresets'
 import { MEAL_TYPES, MEAL_LABELS } from '../api/types'
 import type { MealType } from '../api/types'
 
@@ -19,10 +20,12 @@ function emptyForm(date: string) {
 }
 
 export default function EntryFormScreen() {
-  const { open, editingEntry, date, close } = useEntryFormStore()
+  const { open, editingEntry, prefillPreset, date, close } = useEntryFormStore()
   const createMutation = useCreateEntry()
   const updateMutation = useUpdateEntry()
+  const createPresetMutation = useCreatePreset()
   const [form, setForm] = useState(emptyForm(date))
+  const [saveAsPreset, setSaveAsPreset] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -39,12 +42,21 @@ export default function EntryFormScreen() {
           carbs_per_100g: editingEntry.carbs_per_100g != null ? String(editingEntry.carbs_per_100g) : '',
           fat_per_100g: editingEntry.fat_per_100g != null ? String(editingEntry.fat_per_100g) : '',
         })
+      } else if (prefillPreset) {
+        setForm({
+          ...emptyForm(date),
+          name: prefillPreset.name,
+          calories_per_100g: prefillPreset.calories_per_100g != null ? String(prefillPreset.calories_per_100g) : '',
+          protein_per_100g: prefillPreset.protein_per_100g != null ? String(prefillPreset.protein_per_100g) : '',
+          carbs_per_100g: prefillPreset.carbs_per_100g != null ? String(prefillPreset.carbs_per_100g) : '',
+          fat_per_100g: prefillPreset.fat_per_100g != null ? String(prefillPreset.fat_per_100g) : '',
+        })
       } else {
         setForm(emptyForm(date))
       }
       setError('')
     }
-  }, [open, editingEntry, date])
+  }, [open, editingEntry, prefillPreset, date])
 
   if (!open) return null
 
@@ -84,7 +96,21 @@ export default function EntryFormScreen() {
       if (editingEntry) {
         await updateMutation.mutateAsync({ id: editingEntry.id, ...body })
       } else {
-        await createMutation.mutateAsync(body)
+        const createPromise = createMutation.mutateAsync(body)
+        if (saveAsPreset) {
+          await Promise.all([
+            createPromise,
+            createPresetMutation.mutateAsync({
+              name: form.name,
+              calories_per_100g: body.calories_per_100g,
+              protein_per_100g: body.protein_per_100g,
+              carbs_per_100g: body.carbs_per_100g,
+              fat_per_100g: body.fat_per_100g,
+            }),
+          ])
+        } else {
+          await createPromise
+        }
       }
       close()
     } catch {
@@ -96,7 +122,9 @@ export default function EntryFormScreen() {
     <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50">
       <div className="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl max-h-[90vh] overflow-y-auto p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-bold">{editingEntry ? 'Edit Entry' : 'Add Entry'}</h2>
+          <h2 className="text-lg font-bold">
+            {editingEntry ? 'Edit Entry' : prefillPreset ? 'Add from Preset' : 'Add Entry'}
+          </h2>
           <button onClick={close} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
         </div>
 
@@ -156,6 +184,18 @@ export default function EntryFormScreen() {
               <input type="number" placeholder="Fat (g)" value={form.fat_per_100g} onChange={updateField('fat_per_100g')} className="border rounded px-2 py-1.5 text-sm" min="0" />
             </div>
           </fieldset>
+
+          {!editingEntry && (
+            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={saveAsPreset}
+                onChange={(e) => setSaveAsPreset(e.target.checked)}
+                className="rounded border-gray-300 text-emerald-500 focus:ring-emerald-500"
+              />
+              Save as preset
+            </label>
+          )}
 
           {error && <p className="text-red-600 text-sm">{error}</p>}
 

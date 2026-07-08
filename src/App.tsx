@@ -2,8 +2,11 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './api/queryClient'
 import { useAuthStore } from './store/authStore'
+import AppLayout from './components/AppLayout'
 import LoginScreen from './screens/LoginScreen'
 import DailyLogScreen from './screens/DailyLogScreen'
+import HistoryScreen from './screens/HistoryScreen'
+import PresetsScreen from './screens/PresetsScreen'
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.token)
@@ -21,13 +24,16 @@ function AppRoutes() {
         element={token ? <Navigate to="/" replace /> : <LoginScreen />}
       />
       <Route
-        path="/"
         element={
           <AuthGuard>
-            <DailyLogScreen />
+            <AppLayout />
           </AuthGuard>
         }
-      />
+      >
+        <Route path="/" element={<DailyLogScreen />} />
+        <Route path="/history" element={<HistoryScreen />} />
+        <Route path="/presets" element={<PresetsScreen />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

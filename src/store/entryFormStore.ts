@@ -1,34 +1,30 @@
 import { create } from 'zustand'
-import type { FoodEntry } from '../api/types'
-
-export interface EntryFormData {
-  name: string
-  weight_g: string
-  meal_type: string
-  time: string
-  date: string
-  calories_per_100g: string
-  protein_per_100g: string
-  carbs_per_100g: string
-  fat_per_100g: string
-}
+import type { FoodEntry, FoodPreset } from '../api/types'
 
 interface EntryFormState {
   open: boolean
   editingEntry: FoodEntry | null
+  prefillPreset: FoodPreset | null
   date: string
 
   openForCreate: (date: string) => void
   openForEdit: (entry: FoodEntry) => void
+  prefillFromPreset: (preset: FoodPreset, date: string) => void
   close: () => void
 }
 
 export const useEntryFormStore = create<EntryFormState>((set) => ({
   open: false,
   editingEntry: null,
+  prefillPreset: null,
   date: '',
 
-  openForCreate: (date) => set({ open: true, editingEntry: null, date }),
-  openForEdit: (entry) => set({ open: true, editingEntry: entry, date: entry.date }),
-  close: () => set({ open: false, editingEntry: null, date: '' }),
+  openForCreate: (date) =>
+    set({ open: true, editingEntry: null, prefillPreset: null, date }),
+  openForEdit: (entry) =>
+    set({ open: true, editingEntry: entry, prefillPreset: null, date: entry.date }),
+  prefillFromPreset: (preset, date) =>
+    set({ open: true, editingEntry: null, prefillPreset: preset, date }),
+  close: () =>
+    set({ open: false, editingEntry: null, prefillPreset: null, date: '' }),
 }))
