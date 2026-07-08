@@ -35,6 +35,18 @@ export interface FoodPreset {
   fat_per_100g: number | null
 }
 
+export interface UserProfile {
+  id: number
+  user_id: number
+  age: number
+  sex: 'male' | 'female'
+  height_cm: number
+  weight_kg: number
+  activity_level: 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
+  goal_type: 'cut' | 'maintain' | 'bulk'
+  updated_at: string
+}
+
 export type MealType = FoodEntry['meal_type']
 
 export const MEAL_TYPES: readonly MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'] as const

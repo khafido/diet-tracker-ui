@@ -4,6 +4,7 @@ const tabs = [
   { to: '/', label: 'Log' },
   { to: '/history', label: 'History' },
   { to: '/presets', label: 'Presets' },
+  { to: '/goals', label: 'Goals' },
 ]
 
 export default function AppLayout() {

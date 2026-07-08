@@ -7,6 +7,7 @@ import LoginScreen from './screens/LoginScreen'
 import DailyLogScreen from './screens/DailyLogScreen'
 import HistoryScreen from './screens/HistoryScreen'
 import PresetsScreen from './screens/PresetsScreen'
+import GoalsScreen from './screens/GoalsScreen'
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.token)
@@ -33,6 +34,7 @@ function AppRoutes() {
         <Route path="/" element={<DailyLogScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/presets" element={<PresetsScreen />} />
+        <Route path="/goals" element={<GoalsScreen />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
