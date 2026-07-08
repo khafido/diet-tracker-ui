@@ -57,21 +57,25 @@ export default function HistoryScreen() {
       {isLoading ? (
         <p className="text-center text-gray-500 py-8">Loading...</p>
       ) : range === 'week' ? (
-        <WeekView
-          anchorDate={anchorDate}
-          days={days}
-          onPrev={handlePrev}
-          onNext={handleNext}
-          onSelectDate={handleSelectDate}
-        />
+        <div className="max-w-lg mx-auto">
+          <WeekView
+            anchorDate={anchorDate}
+            days={days}
+            onPrev={handlePrev}
+            onNext={handleNext}
+            onSelectDate={handleSelectDate}
+          />
+        </div>
       ) : (
-        <MonthView
-          anchorDate={anchorDate}
-          days={days}
-          onPrev={handlePrev}
-          onNext={handleNext}
-          onSelectDate={handleSelectDate}
-        />
+        <div className="max-w-lg mx-auto">
+          <MonthView
+            anchorDate={anchorDate}
+            days={days}
+            onPrev={handlePrev}
+            onNext={handleNext}
+            onSelectDate={handleSelectDate}
+          />
+        </div>
       )}
     </div>
   )

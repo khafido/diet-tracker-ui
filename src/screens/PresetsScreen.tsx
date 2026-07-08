@@ -14,7 +14,7 @@ export default function PresetsScreen() {
         <p className="text-sm text-gray-500">Tap to quick-add an entry</p>
       </div>
 
-      <div className="p-4 space-y-2">
+      <div className="max-w-lg mx-auto p-4 space-y-2">
         {isLoading ? (
           <p className="text-center text-gray-500 py-8">Loading...</p>
         ) : !presets || presets.length === 0 ? (
