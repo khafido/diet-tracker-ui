@@ -31,6 +31,31 @@ export function useCreatePreset() {
   })
 }
 
+export function useUpdatePreset() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...input
+    }: {
+      id: number
+      name: string
+      calories_per_100g: number | null
+      protein_per_100g: number | null
+      carbs_per_100g: number | null
+      fat_per_100g: number | null
+    }) =>
+      apiFetch<FoodPreset>(`/api/presets/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['presets'] })
+    },
+  })
+}
+
 export function useDeletePreset() {
   const queryClient = useQueryClient()
 
