@@ -1,4 +1,6 @@
 import { format, addDays, subDays } from 'date-fns'
+import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 interface DateNavProps {
   date: Date
@@ -7,32 +9,42 @@ interface DateNavProps {
 
 export default function DateNav({ date, onChange }: DateNavProps) {
   const dateStr = format(date, 'yyyy-MM-dd')
+  const displayDate = format(date, 'EEEE, MMM d')
 
   return (
-    <div className="flex items-center justify-between bg-white px-4 py-3 border-b border-gray-200">
-      <button
+    <div className="flex items-center justify-between bg-background px-4 py-3 border-b">
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => onChange(subDays(date, 1))}
-        className="text-gray-600 hover:text-gray-900 px-2 py-1"
+        aria-label="Previous day"
       >
-        &larr; Prev
-      </button>
+        <ChevronLeft className="h-5 w-5" />
+      </Button>
 
-      <div className="flex items-center gap-3">
-        <span className="font-semibold text-lg">{dateStr}</span>
-        <button
-          onClick={() => onChange(new Date())}
-          className="text-sm text-emerald-600 hover:text-emerald-700 font-medium"
-        >
-          Today
-        </button>
+      <div className="flex flex-col items-center">
+        <span className="font-semibold text-base">{displayDate}</span>
+        <span className="text-xs text-muted-foreground">{dateStr}</span>
       </div>
 
-      <button
-        onClick={() => onChange(addDays(date, 1))}
-        className="text-gray-600 hover:text-gray-900 px-2 py-1"
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => onChange(new Date())}
+        className="gap-1.5"
       >
-        Next &rarr;
-      </button>
+        <Calendar className="h-4 w-4" />
+        Today
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => onChange(addDays(date, 1))}
+        aria-label="Next day"
+      >
+        <ChevronRight className="h-5 w-5" />
+      </Button>
     </div>
   )
 }
