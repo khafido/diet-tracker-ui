@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Sunrise, Sun, Moon, Cookie, Pencil, Bookmark, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import EmptyState from './EmptyState'
+import ConfirmDialog from './ConfirmDialog'
 import type { FoodEntry, MealType } from '@/api/types'
 import { MEAL_LABELS } from '@/api/types'
 import { useEntryFormStore } from '@/store/entryFormStore'
@@ -28,9 +31,40 @@ export default function MealSection({ type, entries }: MealSectionProps) {
   const openForEdit = useEntryFormStore((s) => s.openForEdit)
   const deleteMutation = useDeleteEntry()
   const createPresetMutation = useCreatePreset()
+  const [deleteTarget, setDeleteTarget] = useState<FoodEntry | null>(null)
 
   const Icon = mealIcons[type]
   const totalCalories = entries.reduce((sum, e) => sum + e.calories, 0)
+
+  const handleSavePreset = (entry: FoodEntry) => {
+    createPresetMutation.mutate(
+      {
+        name: entry.name,
+        calories_per_100g: entry.calories_per_100g,
+        protein_per_100g: entry.protein_per_100g,
+        carbs_per_100g: entry.carbs_per_100g,
+        fat_per_100g: entry.fat_per_100g,
+      },
+      {
+        onSuccess: () => toast.success('Saved as preset'),
+        onError: () => toast.error('Failed to save preset'),
+      },
+    )
+  }
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return
+    deleteMutation.mutate(
+      { id: deleteTarget.id, date: deleteTarget.date },
+      {
+        onSuccess: () => {
+          toast.success('Entry deleted')
+          setDeleteTarget(null)
+        },
+        onError: () => toast.error('Failed to delete entry'),
+      },
+    )
+  }
 
   return (
     <div className="rounded-xl border bg-card text-card-foreground shadow">
@@ -90,15 +124,7 @@ export default function MealSection({ type, entries }: MealSectionProps) {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => {
-                          createPresetMutation.mutate({
-                            name: entry.name,
-                            calories_per_100g: entry.calories_per_100g,
-                            protein_per_100g: entry.protein_per_100g,
-                            carbs_per_100g: entry.carbs_per_100g,
-                            fat_per_100g: entry.fat_per_100g,
-                          })
-                        }}
+                        onClick={() => handleSavePreset(entry)}
                         disabled={createPresetMutation.isPending}
                         title="Save as preset"
                       >
@@ -108,9 +134,7 @@ export default function MealSection({ type, entries }: MealSectionProps) {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={() => {
-                          deleteMutation.mutate({ id: entry.id, date: entry.date })
-                        }}
+                        onClick={() => setDeleteTarget(entry)}
                         title="Delete"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -130,6 +154,16 @@ export default function MealSection({ type, entries }: MealSectionProps) {
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTarget != null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete entry?"
+        description={deleteTarget ? `Remove "${deleteTarget.name}" from your log.` : ''}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

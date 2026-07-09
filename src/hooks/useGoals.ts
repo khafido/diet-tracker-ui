@@ -26,6 +26,14 @@ export function useProfile() {
   })
 }
 
+export function useGoals() {
+  return useQuery({
+    queryKey: ['goals'],
+    queryFn: () => apiFetch<UserGoals>('/api/goals'),
+    staleTime: 60 * 1000,
+  })
+}
+
 export function useSaveProfile() {
   const queryClient = useQueryClient()
 

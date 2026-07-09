@@ -1,14 +1,38 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { useDailyLog } from '../hooks/useDailyLog'
-import { MEAL_TYPES } from '../api/types'
-import { useEntryFormStore } from '../store/entryFormStore'
-import DateNav from '../components/DateNav'
-import WeightInput from '../components/WeightInput'
-import SummaryCard from '../components/SummaryCard'
-import MealSection from '../components/MealSection'
+import { Plus, UtensilsCrossed } from 'lucide-react'
+import { useDailyLog } from '@/hooks/useDailyLog'
+import { MEAL_TYPES } from '@/api/types'
+import { useEntryFormStore } from '@/store/entryFormStore'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import DateNav from '@/components/DateNav'
+import WeightInput from '@/components/WeightInput'
+import SummaryCard from '@/components/SummaryCard'
+import MealSection from '@/components/MealSection'
+import EmptyState from '@/components/EmptyState'
 import EntryFormScreen from './EntryFormScreen'
+
+function SummaryCardSkeleton() {
+  return (
+    <div className="rounded-xl border bg-card p-4 space-y-4 shadow">
+      <Skeleton className="h-5 w-40" />
+      <Skeleton className="h-2 w-full" />
+      <Skeleton className="h-2 w-full" />
+    </div>
+  )
+}
+
+function MealSectionSkeleton() {
+  return (
+    <div className="rounded-xl border bg-card p-4 space-y-3 shadow">
+      <Skeleton className="h-5 w-24" />
+      <Skeleton className="h-8 w-full" />
+      <Skeleton className="h-8 w-full" />
+    </div>
+  )
+}
 
 export default function DailyLogScreen() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -38,32 +62,50 @@ export default function DailyLogScreen() {
     setSearchParams({ date: format(newDate, 'yyyy-MM-dd') }, { replace: true })
   }
 
+  const hasEntries = entries.length > 0
+
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-background">
       <DateNav date={date} onChange={handleDateChange} />
 
       <div className="max-w-lg mx-auto p-4 space-y-4 pb-24">
         {isLoading ? (
-          <p className="text-center text-gray-500 pt-8">Loading...</p>
+          <>
+            <SummaryCardSkeleton />
+            {MEAL_TYPES.map((type) => (
+              <MealSectionSkeleton key={type} />
+            ))}
+          </>
         ) : (
           <>
             <WeightInput date={dateStr} entry={weight} />
             <SummaryCard goals={goals} totals={totals} />
 
-            {MEAL_TYPES.map((type) => (
-              <MealSection
-                key={type}
-                type={type}
-                entries={entries.filter((e) => e.meal_type === type)}
+            {hasEntries ? (
+              MEAL_TYPES.map((type) => (
+                <MealSection
+                  key={type}
+                  type={type}
+                  entries={entries.filter((e) => e.meal_type === type)}
+                />
+              ))
+            ) : (
+              <EmptyState
+                icon={UtensilsCrossed}
+                title="No entries yet"
+                description="Start tracking your first meal of the day."
+                action={{ label: 'Add Entry', onClick: () => openForCreate(dateStr) }}
               />
-            ))}
+            )}
 
-            <button
+            <Button
               onClick={() => openForCreate(dateStr)}
-              className="w-full bg-emerald-500 text-white py-3 rounded-lg font-medium hover:bg-emerald-600"
+              className="w-full"
+              size="lg"
             >
-              + Add Entry
-            </button>
+              <Plus className="mr-2 h-5 w-5" />
+              Add Entry
+            </Button>
           </>
         )}
       </div>
