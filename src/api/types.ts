@@ -35,6 +35,17 @@ export interface FoodPreset {
   fat_per_100g: number | null
 }
 
+export interface GlobalFoodPreset {
+  id: number
+  name: string
+  category: string | null
+  calories_per_100g: number | null
+  protein_per_100g: number | null
+  carbs_per_100g: number | null
+  fat_per_100g: number | null
+  user_id: number | 0
+}
+
 export interface UserProfile {
   id: number
   user_id: number

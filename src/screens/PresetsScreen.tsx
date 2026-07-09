@@ -3,7 +3,7 @@ import { format, isValid, parseISO } from 'date-fns'
 import { useSearchParams } from 'react-router-dom'
 import { Bookmark, Pencil, Trash2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { usePresets, useCreatePreset, useUpdatePreset, useDeletePreset } from '@/hooks/usePresets'
+import { usePresets, useGlobalPresets, useCreatePreset, useUpdatePreset, useDeletePreset } from '@/hooks/usePresets'
 import { useEntryFormStore } from '@/store/entryFormStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,20 +21,23 @@ import {
 } from '@/components/ui/dialog'
 import EmptyState from '@/components/EmptyState'
 import ConfirmDialog from '@/components/ConfirmDialog'
-import type { FoodPreset } from '@/api/types'
+import type { FoodPreset, GlobalFoodPreset } from '@/api/types'
 
 function PresetRow({
   preset,
   onEdit,
   date,
+  isGlobal,
 }: {
-  preset: FoodPreset
-  onEdit: (p: FoodPreset) => void
+  preset: FoodPreset | GlobalFoodPreset
+  onEdit?: (p: FoodPreset) => void
   date: string
+  isGlobal: boolean
 }) {
   const prefillFromPreset = useEntryFormStore((s) => s.prefillFromPreset)
   const [showDelete, setShowDelete] = useState(false)
   const deletePreset = useDeletePreset()
+  const category = isGlobal ? (preset as GlobalFoodPreset).category : null
 
   return (
     <>
@@ -46,6 +49,9 @@ function PresetRow({
           >
             <div className="font-medium truncate">{preset.name}</div>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
+              {category && (
+                <Badge variant="outline" className="text-primary border-primary/50">{category}</Badge>
+              )}
               {preset.calories_per_100g != null && (
                 <Badge variant="secondary">{preset.calories_per_100g} kcal</Badge>
               )}
@@ -61,43 +67,47 @@ function PresetRow({
             </div>
           </button>
 
-          <div className="flex items-center gap-0.5 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onEdit(preset)}
-              title="Edit"
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-destructive hover:text-destructive"
-              onClick={() => setShowDelete(true)}
-              title="Delete"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
+          {!isGlobal && (
+            <div className="flex items-center gap-0.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => onEdit?.(preset as FoodPreset)}
+                title="Edit"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-destructive hover:text-destructive"
+                onClick={() => setShowDelete(true)}
+                title="Delete"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      <ConfirmDialog
-        open={showDelete}
-        onOpenChange={setShowDelete}
-        title="Delete preset?"
-        description={`This will remove "${preset.name}" from your presets.`}
-        confirmLabel="Delete"
-        destructive
-        onConfirm={() => {
-          deletePreset.mutate(preset.id, {
-            onSuccess: () => toast.success('Preset deleted'),
-            onError: () => toast.error('Failed to delete preset'),
-          })
-        }}
-      />
+      {!isGlobal && (
+        <ConfirmDialog
+          open={showDelete}
+          onOpenChange={setShowDelete}
+          title="Delete preset?"
+          description={`This will remove "${preset.name}" from your presets.`}
+          confirmLabel="Delete"
+          destructive
+          onConfirm={() => {
+            deletePreset.mutate(preset.id, {
+              onSuccess: () => toast.success('Preset deleted'),
+              onError: () => toast.error('Failed to delete preset'),
+            })
+          }}
+        />
+      )}
     </>
   )
 }
@@ -291,16 +301,40 @@ function getEntryDate(searchParams: URLSearchParams): string {
   return format(new Date(), 'yyyy-MM-dd')
 }
 
+type CombinedPreset =
+  | { type: 'user'; data: FoodPreset }
+  | { type: 'global'; data: GlobalFoodPreset }
+
+type FilterType = 'all' | 'user' | 'global'
+
+const filterOptions: { value: FilterType; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'user', label: 'My Presets' },
+  { value: 'global', label: 'Default Presets' },
+]
+
 export default function PresetsScreen() {
-  const { data: presets, isLoading } = usePresets()
+  const { data: presets, isLoading: isLoadingUser } = usePresets()
+  const { data: globalPresets, isLoading: isLoadingGlobal } = useGlobalPresets()
   const [activePreset, setActivePreset] = useState<FoodPreset | 'new' | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [filter, setFilter] = useState<FilterType>('all')
   const [searchParams] = useSearchParams()
   const entryDate = getEntryDate(searchParams)
 
-  const filteredPresets = presets?.filter((p) =>
-    p.name.toLowerCase().includes(searchQuery.toLowerCase().trim()),
-  )
+  const combined: CombinedPreset[] = [
+    ...(globalPresets?.map((p) => ({ type: 'global' as const, data: p })) ?? []),
+    ...(presets?.map((p) => ({ type: 'user' as const, data: p })) ?? []),
+  ]
+
+  const filtered = combined
+    .filter((item) => filter === 'all' || item.type === filter)
+    .filter((item) =>
+      item.data.name.toLowerCase().includes(searchQuery.toLowerCase().trim()),
+    )
+
+  const isLoading = isLoadingUser || isLoadingGlobal
+  const hasAnyPresets = (presets?.length ?? 0) > 0 || (globalPresets?.length ?? 0) > 0
 
   const isModalOpen = activePreset != null
   const editingPreset = activePreset === 'new' ? null : activePreset
@@ -329,29 +363,54 @@ export default function PresetsScreen() {
           onChange={(e) => setSearchQuery(e.target.value)}
         />
 
+        <div className="flex flex-wrap gap-2">
+          {filterOptions.map((option) => (
+            <Button
+              key={option.value}
+              type="button"
+              variant={filter === option.value ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setFilter(option.value)}
+              className="rounded-full"
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+
         {isLoading ? (
           Array.from({ length: 5 }).map((_, i) => <PresetSkeleton key={i} />)
-        ) : !presets || presets.length === 0 ? (
+        ) : !hasAnyPresets ? (
           <EmptyState
             icon={Bookmark}
             title="No presets yet"
             description="Save foods you eat often to add them quickly next time."
           />
-        ) : filteredPresets?.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <EmptyState
             icon={Bookmark}
             title="No matches"
             description={`No presets found for "${searchQuery.trim()}".`}
           />
         ) : (
-          filteredPresets?.map((p) => (
-            <PresetRow
-              key={p.id}
-              preset={p}
-              onEdit={(preset) => setActivePreset(preset)}
-              date={entryDate}
-            />
-          ))
+          filtered.map((item) =>
+            item.type === 'global' ? (
+              <PresetRow
+                key={`global-${item.data.id}`}
+                preset={item.data}
+                date={entryDate}
+                isGlobal
+              />
+            ) : (
+              <PresetRow
+                key={`user-${item.data.id}`}
+                preset={item.data}
+                onEdit={(preset) => setActivePreset(preset)}
+                date={entryDate}
+                isGlobal={false}
+              />
+            ),
+          )
         )}
       </div>
 
