@@ -51,6 +51,14 @@ export type MealType = FoodEntry['meal_type']
 
 export const MEAL_TYPES: readonly MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 
+export interface WeightEntry {
+  id: number
+  user_id: number
+  date: string
+  weight_kg: number
+  created_at: string
+}
+
 export const MEAL_LABELS: Record<MealType, string> = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',

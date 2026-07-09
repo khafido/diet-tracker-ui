@@ -8,5 +8,41 @@
       "path": "frontend-tasks.md",
       "description": "Use this document to understand the tasks that need to be completed for building. This is a living document and will be updated as tasks are completed or added."
     }
+  },
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "frontend-ui": {
+      "description": "Mengedit komponen UI React secara lokal tanpa menjalankan server.",
+      "prompt": "Anda adalah spesifik developer React. Hanya fokus pada file UI (.js, .jsx, .ts, .tsx, .css). Dilarang menyentuh folder backend atau menjalankan terminal script tanpa izin.",
+      "steps": 6,
+      "permissions": {
+        "read": "allow",
+        "edit": "allow",
+        "bash": "deny"
+      },
+      "exclude_paths": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/backend/**",
+        "**/server/**"
+      ]
+    },
+    "backend-api": {
+      "description": "Menangani rute Express, middleware, dan logika server.",
+      "prompt": "Anda adalah developer Express.js. Fokus pada rute API dan logika backend. Jangan menginstal package baru tanpa izin tertulis.",
+      "steps": 10,
+      "permissions": {
+        "read": "allow",
+        "edit": "allow",
+        "bash": "allow"
+      },
+      "exclude_paths": [
+        "**/node_modules/**",
+        "**/frontend/**",
+        "**/client/**",
+        "**/public/**"
+      ]
+    }
   }
 }

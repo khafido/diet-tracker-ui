@@ -25,12 +25,10 @@ export default function WeekView({ anchorDate, days, onPrev, onNext, onSelectDat
       </div>
 
       <div className="grid grid-cols-7 gap-1 px-2">
-        {/* Day headers */}
         {DAY_LABELS.map((l) => (
           <div key={l} className="text-center text-xs text-gray-400 py-1">{l}</div>
         ))}
 
-        {/* Bars */}
         {days.map((d) => {
           const dayNum = format(new Date(d.date + 'T00:00:00'), 'd')
           const heightPct = maxCal > 0 ? (d.calories / maxCal) * 100 : 0
@@ -41,7 +39,7 @@ export default function WeekView({ anchorDate, days, onPrev, onNext, onSelectDat
               onClick={() => onSelectDate(d.date)}
               className="flex flex-col items-center gap-1 cursor-pointer"
             >
-              <div className="w-full px-0.5 flex-1 flex flex-col justify-end min-h-[120px]">
+              <div className="w-full px-0.5 flex-1 flex flex-col justify-end min-h-[140px]">
                 <div
                   className="w-full bg-emerald-500 rounded-t transition-all"
                   style={{ height: `${Math.max(heightPct, 4)}%` }}
@@ -51,6 +49,11 @@ export default function WeekView({ anchorDate, days, onPrev, onNext, onSelectDat
               <span className="text-[10px] text-gray-400 tabular-nums">
                 {Math.round(d.calories)}
               </span>
+              {d.weight_kg != null && (
+                <span className="text-[10px] text-blue-600 font-medium tabular-nums">
+                  {d.weight_kg}kg
+                </span>
+              )}
             </div>
           )
         })}

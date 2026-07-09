@@ -5,6 +5,7 @@ import { useDailyLog } from '../hooks/useDailyLog'
 import { MEAL_TYPES } from '../api/types'
 import { useEntryFormStore } from '../store/entryFormStore'
 import DateNav from '../components/DateNav'
+import WeightInput from '../components/WeightInput'
 import SummaryCard from '../components/SummaryCard'
 import MealSection from '../components/MealSection'
 import EntryFormScreen from './EntryFormScreen'
@@ -20,7 +21,7 @@ export default function DailyLogScreen() {
   const dateStr = format(date, 'yyyy-MM-dd')
   const openForCreate = useEntryFormStore((s) => s.openForCreate)
 
-  const { entries, goals, isLoading } = useDailyLog(dateStr)
+  const { entries, goals, weight, isLoading } = useDailyLog(dateStr)
 
   const totals = entries.reduce(
     (acc, e) => ({
@@ -46,6 +47,7 @@ export default function DailyLogScreen() {
           <p className="text-center text-gray-500 pt-8">Loading...</p>
         ) : (
           <>
+            <WeightInput date={dateStr} entry={weight} />
             <SummaryCard goals={goals} totals={totals} />
 
             {MEAL_TYPES.map((type) => (

@@ -37,14 +37,12 @@ export default function MonthView({ anchorDate, days, onPrev, onNext, onSelectDa
         <button onClick={onNext} className="text-gray-600 hover:text-gray-900 px-2 text-lg">&rarr;</button>
       </div>
 
-      {/* Week headers */}
       <div className="grid grid-cols-7 gap-1 px-2 mb-1">
         {WEEK_HEADERS.map((h) => (
           <div key={h} className="text-center text-xs text-gray-400 py-1">{h}</div>
         ))}
       </div>
 
-      {/* Day cells */}
       <div className="grid grid-cols-7 gap-1 px-2">
         {calDays.map((d) => {
           const dateStr = format(d, 'yyyy-MM-dd')
@@ -69,6 +67,11 @@ export default function MonthView({ anchorDate, days, onPrev, onNext, onSelectDa
               {summary && summary.calories > 0 && (
                 <span className="text-[10px] text-emerald-600 font-medium tabular-nums">
                   {Math.round(summary.calories)}
+                </span>
+              )}
+              {summary && summary.weight_kg != null && (
+                <span className="text-[10px] text-blue-600 font-medium tabular-nums">
+                  {summary.weight_kg}kg
                 </span>
               )}
             </div>
