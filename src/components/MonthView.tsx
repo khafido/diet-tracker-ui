@@ -8,11 +8,17 @@ import {
   isSameMonth,
   isToday,
 } from 'date-fns'
-import type { DaySummary } from '../hooks/useHistory'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
+import type { DaySummary } from '@/hooks/useHistory'
 
 interface MonthViewProps {
   anchorDate: Date
   days: DaySummary[]
+  isLoading?: boolean
   onPrev: () => void
   onNext: () => void
   onSelectDate: (date: string) => void
@@ -20,7 +26,14 @@ interface MonthViewProps {
 
 const WEEK_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-export default function MonthView({ anchorDate, days, onPrev, onNext, onSelectDate }: MonthViewProps) {
+export default function MonthView({
+  anchorDate,
+  days,
+  isLoading,
+  onPrev,
+  onNext,
+  onSelectDate,
+}: MonthViewProps) {
   const monthStart = startOfMonth(anchorDate)
   const monthEnd = endOfMonth(anchorDate)
   const calStart = startOfWeek(monthStart, { weekStartsOn: 1 })
@@ -31,52 +44,76 @@ export default function MonthView({ anchorDate, days, onPrev, onNext, onSelectDa
 
   return (
     <div>
-      <div className="flex items-center justify-between px-4 py-2">
-        <button onClick={onPrev} className="text-gray-600 hover:text-gray-900 px-2 text-lg">&larr;</button>
-        <span className="text-sm font-medium text-gray-700">{format(anchorDate, 'MMMM yyyy')}</span>
-        <button onClick={onNext} className="text-gray-600 hover:text-gray-900 px-2 text-lg">&rarr;</button>
+      <div className="flex items-center justify-between px-4 py-3">
+        <Button variant="ghost" size="icon" onClick={onPrev} aria-label="Previous month">
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <span className="text-sm font-semibold">{format(anchorDate, 'MMMM yyyy')}</span>
+        <Button variant="ghost" size="icon" onClick={onNext} aria-label="Next month">
+          <ChevronRight className="h-5 w-5" />
+        </Button>
       </div>
 
       <div className="grid grid-cols-7 gap-1 px-2 mb-1">
         {WEEK_HEADERS.map((h) => (
-          <div key={h} className="text-center text-xs text-gray-400 py-1">{h}</div>
+          <div
+            key={h}
+            className="text-center text-xs text-muted-foreground py-1 border-b"
+          >
+            {h}
+          </div>
         ))}
       </div>
 
       <div className="grid grid-cols-7 gap-1 px-2">
-        {calDays.map((d) => {
-          const dateStr = format(d, 'yyyy-MM-dd')
-          const summary = totalsByDate.get(dateStr)
-          const inMonth = isSameMonth(d, anchorDate)
-          const today = isToday(d)
-          const dayNum = format(d, 'd')
+        {isLoading
+          ? Array.from({ length: 42 }).map((_, i) => (
+              <Skeleton key={i} className="aspect-square" />
+            ))
+          : calDays.map((d) => {
+              const dateStr = format(d, 'yyyy-MM-dd')
+              const summary = totalsByDate.get(dateStr)
+              const inMonth = isSameMonth(d, anchorDate)
+              const today = isToday(d)
+              const dayNum = format(d, 'd')
+              const hasEntries = summary && summary.count > 0
 
-          return (
-            <div
-              key={dateStr}
-              onClick={() => onSelectDate(dateStr)}
-              className={`
-                aspect-square flex flex-col items-center justify-center rounded cursor-pointer text-sm
-                ${inMonth ? '' : 'opacity-30'}
-                ${today ? 'bg-emerald-100 ring-1 ring-emerald-400' : 'hover:bg-gray-100'}
-              `}
-            >
-              <span className={today ? 'font-bold text-emerald-700' : 'text-gray-700'}>
-                {dayNum}
-              </span>
-              {summary && summary.calories > 0 && (
-                <span className="text-[10px] text-emerald-600 font-medium tabular-nums">
-                  {Math.round(summary.calories)}
-                </span>
-              )}
-              {summary && summary.weight_kg != null && (
-                <span className="text-[10px] text-blue-600 font-medium tabular-nums">
-                  {summary.weight_kg}kg
-                </span>
-              )}
-            </div>
-          )
-        })}
+              return (
+                <div
+                  key={dateStr}
+                  onClick={() => onSelectDate(dateStr)}
+                  className={cn(
+                    'aspect-square flex flex-col items-center justify-center rounded-md cursor-pointer text-sm transition-colors',
+                    !inMonth && 'opacity-30',
+                    !today && 'hover:bg-muted'
+                  )}
+                >
+                  {today ? (
+                    <Badge variant="outline" className="font-bold">
+                      {dayNum}
+                    </Badge>
+                  ) : (
+                    <span className="text-foreground">{dayNum}</span>
+                  )}
+
+                  {summary && summary.calories > 0 && (
+                    <span className="text-[10px] text-muted-foreground tabular-nums mt-0.5">
+                      {Math.round(summary.calories)}
+                    </span>
+                  )}
+
+                  {hasEntries && (
+                    <span className="mt-1 h-1 w-1 rounded-full bg-primary" />
+                  )}
+
+                  {summary && summary.weight_kg != null && !hasEntries && (
+                    <span className="text-[10px] text-blue-500 font-medium tabular-nums mt-0.5">
+                      {summary.weight_kg}kg
+                    </span>
+                  )}
+                </div>
+              )
+            })}
       </div>
     </div>
   )

@@ -119,8 +119,8 @@ export default function EntryFormScreen() {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50">
-      <div className="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl max-h-[90vh] overflow-y-auto p-6">
+   <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-[90] pb-[120px] sm:pb-0">
+      <div className="bg-white w-full max-w-md rounded-xl sm:rounded-xl max-h-[90vh] sm:max-h-[90vh] overflow-y-auto p-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-bold">
             {editingEntry ? 'Edit Entry' : prefillPreset ? 'Add from Preset' : 'Add Entry'}

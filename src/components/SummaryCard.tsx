@@ -1,4 +1,10 @@
-import type { UserGoals } from '../api/types'
+import { useState } from 'react'
+import { Flame, Dumbbell, Wheat, Droplet, BarChart3, ChevronDown, ChevronUp } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import type { UserGoals } from '@/api/types'
 
 interface SummaryCardProps {
   goals: UserGoals | null
@@ -15,48 +21,108 @@ function safePercent(consumed: number, goal: number | null | undefined): number 
   return Math.min(100, (consumed / goal) * 100)
 }
 
-function ProgressBar({ value, label, unit }: { value: number; label: string; unit?: string }) {
+interface MacroRowProps {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  value: number
+  goal: number | null | undefined
+  unit: string
+  indicatorClassName?: string
+}
+
+function MacroRow({ icon: Icon, label, value, goal, unit, indicatorClassName }: MacroRowProps) {
+  const pct = safePercent(value, goal)
+  const goalValue = goal ?? 0
+
   return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-sm">
-        <span className="text-gray-600">{label}</span>
-        <span className="font-medium">
-          {Math.round(value)}%{unit ? ` · ${unit}` : ''}
-        </span>
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Icon className="h-4 w-4" />
+          <span>{label}</span>
+        </div>
+        <div className="font-medium tabular-nums">
+          {Math.round(value)} / {goalValue > 0 ? Math.round(goalValue) : '—'}
+          {unit}
+          <span className="text-muted-foreground ml-1">({Math.round(pct)}%)</span>
+        </div>
       </div>
-      <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-emerald-500 rounded-full transition-all"
-          style={{ width: `${Math.min(100, value)}%` }}
-        />
-      </div>
+      <Progress value={pct} indicatorClassName={indicatorClassName} />
     </div>
   )
 }
 
 export default function SummaryCard({ goals, totals }: SummaryCardProps) {
-  const calPct = safePercent(totals.calories, goals?.daily_calories)
-  const proteinPct = safePercent(totals.protein, goals?.protein)
-  const carbsPct = safePercent(totals.carbs, goals?.carbs)
-  const fatPct = safePercent(totals.fat, goals?.fat)
-
-  const calGoal = goals?.daily_calories ?? 0
+  const [showMacros, setShowMacros] = useState(false)
 
   return (
-    <div className="bg-white rounded-lg shadow p-4 space-y-3">
-      <h2 className="font-semibold text-lg">Daily Summary</h2>
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <BarChart3 className="h-5 w-5 text-primary" />
+          Today's Summary
+        </CardTitle>
+      </CardHeader>
 
-      <ProgressBar
-        value={calPct}
-        label="Calories"
-        unit={`${Math.round(totals.calories)} / ${calGoal}`}
-      />
+      <CardContent className="space-y-4">
+        <MacroRow
+          icon={Flame}
+          label="Calories"
+          value={totals.calories}
+          goal={goals?.daily_calories}
+          unit=""
+          indicatorClassName="bg-emerald-500"
+        />
 
-      <div className="grid grid-cols-3 gap-3 pt-1">
-        <ProgressBar value={proteinPct} label="Protein" />
-        <ProgressBar value={carbsPct} label="Carbs" />
-        <ProgressBar value={fatPct} label="Fat" />
-      </div>
-    </div>
+        {showMacros && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <MacroRow
+              icon={Dumbbell}
+              label="Protein"
+              value={totals.protein}
+              goal={goals?.protein}
+              unit="g"
+              indicatorClassName="bg-blue-500"
+            />
+            <MacroRow
+              icon={Wheat}
+              label="Carbs"
+              value={totals.carbs}
+              goal={goals?.carbs}
+              unit="g"
+              indicatorClassName="bg-amber-500"
+            />
+            <MacroRow
+              icon={Droplet}
+              label="Fat"
+              value={totals.fat}
+              goal={goals?.fat}
+              unit="g"
+              indicatorClassName="bg-rose-500"
+            />
+          </div>
+        )}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowMacros((s) => !s)}
+          className={cn(
+            'w-full gap-1 text-muted-foreground hover:text-foreground',
+            showMacros && 'text-foreground'
+          )}
+        >
+          {showMacros ? (
+            <>
+              <ChevronUp className="h-4 w-4" /> Hide macros
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-4 w-4" /> Show macros
+            </>
+          )}
+        </Button>
+      </CardContent>
+    </Card>
   )
 }
