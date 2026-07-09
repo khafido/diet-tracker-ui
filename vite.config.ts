@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import path from 'path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -16,8 +17,8 @@ export default defineConfig({
         name: 'Diet Tracker',
         short_name: 'DietTracker',
         description: 'Track your daily calories and macros',
-        theme_color: '#10B981',
-        background_color: '#F3F4F6',
+        theme_color: '#10b981',
+        background_color: '#fafafa',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',
@@ -33,4 +34,9 @@ export default defineConfig({
       },
     }),
   ],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
 })
