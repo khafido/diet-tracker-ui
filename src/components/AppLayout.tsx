@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { UtensilsCrossed, CalendarDays, Bookmark, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ThemeToggle from './ThemeToggle'
+import EntryFormScreen from '@/screens/EntryFormScreen'
 
 const tabs = [
   { to: '/', label: 'Log', icon: UtensilsCrossed },
@@ -55,6 +56,8 @@ export default function AppLayout() {
           ))}
         </div>
       </nav>
+
+      <EntryFormScreen />
     </div>
   )
 }

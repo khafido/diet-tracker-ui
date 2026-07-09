@@ -1,13 +1,14 @@
 import { create } from 'zustand'
-import type { FoodEntry, FoodPreset } from '../api/types'
+import type { FoodEntry, FoodPreset, MealType } from '../api/types'
 
 interface EntryFormState {
   open: boolean
   editingEntry: FoodEntry | null
   prefillPreset: FoodPreset | null
   date: string
+  defaultMealType: MealType | null
 
-  openForCreate: (date: string) => void
+  openForCreate: (date: string, mealType?: MealType | null) => void
   openForEdit: (entry: FoodEntry) => void
   prefillFromPreset: (preset: FoodPreset, date: string) => void
   close: () => void
@@ -18,13 +19,14 @@ export const useEntryFormStore = create<EntryFormState>((set) => ({
   editingEntry: null,
   prefillPreset: null,
   date: '',
+  defaultMealType: null,
 
-  openForCreate: (date) =>
-    set({ open: true, editingEntry: null, prefillPreset: null, date }),
+  openForCreate: (date, mealType = null) =>
+    set({ open: true, editingEntry: null, prefillPreset: null, date, defaultMealType: mealType }),
   openForEdit: (entry) =>
-    set({ open: true, editingEntry: entry, prefillPreset: null, date: entry.date }),
+    set({ open: true, editingEntry: entry, prefillPreset: null, date: entry.date, defaultMealType: null }),
   prefillFromPreset: (preset, date) =>
-    set({ open: true, editingEntry: null, prefillPreset: preset, date }),
+    set({ open: true, editingEntry: null, prefillPreset: preset, date, defaultMealType: null }),
   close: () =>
-    set({ open: false, editingEntry: null, prefillPreset: null, date: '' }),
+    set({ open: false, editingEntry: null, prefillPreset: null, date: '', defaultMealType: null }),
 }))

@@ -34,7 +34,7 @@ function emptyForm(date: string) {
 }
 
 export default function EntryFormScreen() {
-  const { open, editingEntry, prefillPreset, date, close } = useEntryFormStore()
+  const { open, editingEntry, prefillPreset, date, defaultMealType, close } = useEntryFormStore()
   const createMutation = useCreateEntry()
   const updateMutation = useUpdateEntry()
   const deleteMutation = useDeleteEntry()
@@ -71,13 +71,13 @@ export default function EntryFormScreen() {
         })
         setShowNutrition(true)
       } else {
-        setForm(emptyForm(date))
+        setForm({ ...emptyForm(date), meal_type: defaultMealType ?? 'breakfast' })
         setShowNutrition(false)
       }
       setSaveAsPreset(false)
       setError('')
     }
-  }, [open, editingEntry, prefillPreset, date])
+  }, [open, editingEntry, prefillPreset, date, defaultMealType])
 
   const isLoading = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending
 

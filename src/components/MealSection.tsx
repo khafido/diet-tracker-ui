@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sunrise, Sun, Moon, Cookie, Pencil, Bookmark, Trash2 } from 'lucide-react'
+import { Sunrise, Sun, Moon, Cookie, Pencil, Bookmark, Trash2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { useCreatePreset } from '@/hooks/usePresets'
 interface MealSectionProps {
   type: MealType
   entries: FoodEntry[]
+  date: string
 }
 
 const mealIcons: Record<MealType, typeof Sunrise> = {
@@ -27,8 +28,9 @@ function fmtOpt(val: number | null): string {
   return val != null ? String(Math.round(val * 10) / 10) : '—'
 }
 
-export default function MealSection({ type, entries }: MealSectionProps) {
+export default function MealSection({ type, entries, date }: MealSectionProps) {
   const openForEdit = useEntryFormStore((s) => s.openForEdit)
+  const openForCreate = useEntryFormStore((s) => s.openForCreate)
   const deleteMutation = useDeleteEntry()
   const createPresetMutation = useCreatePreset()
   const [deleteTarget, setDeleteTarget] = useState<FoodEntry | null>(null)
@@ -68,9 +70,20 @@ export default function MealSection({ type, entries }: MealSectionProps) {
 
   return (
     <div className="rounded-xl border bg-card text-card-foreground shadow">
-      <div className="flex items-center gap-2 p-4 pb-2">
-        <Icon className="h-5 w-5 text-primary" />
-        <h3 className="font-semibold">{MEAL_LABELS[type]}</h3>
+      <div className="flex items-center justify-between gap-2 p-4 pb-2">
+        <div className="flex items-center gap-2">
+          <Icon className="h-5 w-5 text-primary" />
+          <h3 className="font-semibold">{MEAL_LABELS[type]}</h3>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => openForCreate(date, type)}
+          title={`Add ${MEAL_LABELS[type].toLowerCase()}`}
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
       </div>
 
       <div className="p-4 pt-0">

@@ -1,14 +1,24 @@
-import { useState } from 'react'
-import { format } from 'date-fns'
-import { Bookmark, Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { format, isValid, parseISO } from 'date-fns'
+import { useSearchParams } from 'react-router-dom'
+import { Bookmark, Pencil, Trash2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { usePresets, useUpdatePreset, useDeletePreset } from '@/hooks/usePresets'
+import { usePresets, useCreatePreset, useUpdatePreset, useDeletePreset } from '@/hooks/usePresets'
 import { useEntryFormStore } from '@/store/entryFormStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import EmptyState from '@/components/EmptyState'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { FoodPreset } from '@/api/types'
@@ -16,9 +26,11 @@ import type { FoodPreset } from '@/api/types'
 function PresetRow({
   preset,
   onEdit,
+  date,
 }: {
   preset: FoodPreset
   onEdit: (p: FoodPreset) => void
+  date: string
 }) {
   const prefillFromPreset = useEntryFormStore((s) => s.prefillFromPreset)
   const [showDelete, setShowDelete] = useState(false)
@@ -29,7 +41,7 @@ function PresetRow({
       <Card>
         <CardContent className="p-4 flex items-center justify-between gap-3">
           <button
-            onClick={() => prefillFromPreset(preset, format(new Date(), 'yyyy-MM-dd'))}
+            onClick={() => prefillFromPreset(preset, date)}
             className="text-left flex-1 min-w-0"
           >
             <div className="font-medium truncate">{preset.name}</div>
@@ -90,21 +102,43 @@ function PresetRow({
   )
 }
 
-function EditPresetForm({
+const emptyForm = {
+  name: '',
+  calories_per_100g: '',
+  protein_per_100g: '',
+  carbs_per_100g: '',
+  fat_per_100g: '',
+}
+
+function PresetFormModal({
   preset,
-  onCancel,
+  open,
+  onOpenChange,
 }: {
-  preset: FoodPreset
-  onCancel: () => void
+  preset?: FoodPreset | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
+  const isEditing = preset != null
+  const createPreset = useCreatePreset()
   const updatePreset = useUpdatePreset()
-  const [form, setForm] = useState({
-    name: preset.name,
-    calories_per_100g: preset.calories_per_100g != null ? String(preset.calories_per_100g) : '',
-    protein_per_100g: preset.protein_per_100g != null ? String(preset.protein_per_100g) : '',
-    carbs_per_100g: preset.carbs_per_100g != null ? String(preset.carbs_per_100g) : '',
-    fat_per_100g: preset.fat_per_100g != null ? String(preset.fat_per_100g) : '',
-  })
+  const [form, setForm] = useState(emptyForm)
+
+  useEffect(() => {
+    if (open) {
+      if (isEditing) {
+        setForm({
+          name: preset.name,
+          calories_per_100g: preset.calories_per_100g != null ? String(preset.calories_per_100g) : '',
+          protein_per_100g: preset.protein_per_100g != null ? String(preset.protein_per_100g) : '',
+          carbs_per_100g: preset.carbs_per_100g != null ? String(preset.carbs_per_100g) : '',
+          fat_per_100g: preset.fat_per_100g != null ? String(preset.fat_per_100g) : '',
+        })
+      } else {
+        setForm(emptyForm)
+      }
+    }
+  }, [open, preset, isEditing])
 
   const update = (f: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [f]: e.target.value }))
@@ -115,57 +149,122 @@ function EditPresetForm({
     return isNaN(n) ? null : n
   }
 
+  const isPending = createPreset.isPending || updatePreset.isPending
+
   const handleSave = () => {
     if (!form.name.trim()) return
-    updatePreset.mutate(
-      {
-        id: preset.id,
-        name: form.name,
-        calories_per_100g: toNumOrNull(form.calories_per_100g),
-        protein_per_100g: toNumOrNull(form.protein_per_100g),
-        carbs_per_100g: toNumOrNull(form.carbs_per_100g),
-        fat_per_100g: toNumOrNull(form.fat_per_100g),
-      },
-      {
-        onSuccess: () => {
-          toast.success('Preset updated')
-          onCancel()
+
+    const input = {
+      name: form.name,
+      calories_per_100g: toNumOrNull(form.calories_per_100g),
+      protein_per_100g: toNumOrNull(form.protein_per_100g),
+      carbs_per_100g: toNumOrNull(form.carbs_per_100g),
+      fat_per_100g: toNumOrNull(form.fat_per_100g),
+    }
+
+    if (isEditing) {
+      updatePreset.mutate(
+        { id: preset.id, ...input },
+        {
+          onSuccess: () => {
+            toast.success('Preset updated')
+            onOpenChange(false)
+          },
+          onError: () => toast.error('Failed to update preset'),
         },
-        onError: () => toast.error('Failed to update preset'),
-      },
-    )
+      )
+    } else {
+      createPreset.mutate(input, {
+        onSuccess: () => {
+          toast.success('Preset created')
+          onOpenChange(false)
+        },
+        onError: () => toast.error('Failed to create preset'),
+      })
+    }
   }
 
   return (
-    <Card className="border-primary/30">
-      <CardContent className="p-4 space-y-3">
-        <Input
-          type="text"
-          value={form.name}
-          onChange={update('name')}
-          placeholder="Name"
-          autoFocus
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <Input type="number" value={form.calories_per_100g} onChange={update('calories_per_100g')} placeholder="Calories" min="0" />
-          <Input type="number" value={form.protein_per_100g} onChange={update('protein_per_100g')} placeholder="Protein (g)" min="0" />
-          <Input type="number" value={form.carbs_per_100g} onChange={update('carbs_per_100g')} placeholder="Carbs (g)" min="0" />
-          <Input type="number" value={form.fat_per_100g} onChange={update('fat_per_100g')} placeholder="Fat (g)" min="0" />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md rounded-2xl sm:rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Edit Preset' : 'Add Preset'}</DialogTitle>
+          <DialogDescription>
+            {isEditing ? 'Update this preset.' : 'Create a new food preset.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="preset-name">Name</Label>
+            <Input
+              id="preset-name"
+              type="text"
+              value={form.name}
+              onChange={update('name')}
+              placeholder="e.g. Grilled chicken breast"
+              autoFocus
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="preset-calories">Calories per 100g</Label>
+              <Input
+                id="preset-calories"
+                type="number"
+                value={form.calories_per_100g}
+                onChange={update('calories_per_100g')}
+                placeholder="kcal"
+                min="0"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="preset-protein">Protein per 100g</Label>
+              <Input
+                id="preset-protein"
+                type="number"
+                value={form.protein_per_100g}
+                onChange={update('protein_per_100g')}
+                placeholder="g"
+                min="0"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="preset-carbs">Carbs per 100g</Label>
+              <Input
+                id="preset-carbs"
+                type="number"
+                value={form.carbs_per_100g}
+                onChange={update('carbs_per_100g')}
+                placeholder="g"
+                min="0"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="preset-fat">Fat per 100g</Label>
+              <Input
+                id="preset-fat"
+                type="number"
+                value={form.fat_per_100g}
+                onChange={update('fat_per_100g')}
+                placeholder="g"
+                min="0"
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={handleSave}
-            disabled={updatePreset.isPending}
-            className="flex-1"
-          >
-            {updatePreset.isPending ? 'Saving...' : 'Save'}
-          </Button>
-          <Button variant="outline" onClick={onCancel}>
+
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
             Cancel
           </Button>
-        </div>
-      </CardContent>
-    </Card>
+          <Button onClick={handleSave} disabled={isPending} className="w-full sm:w-auto">
+            {isPending ? 'Saving...' : isEditing ? 'Update Preset' : 'Create Preset'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -183,18 +282,53 @@ function PresetSkeleton() {
   )
 }
 
+function getEntryDate(searchParams: URLSearchParams): string {
+  const param = searchParams.get('date')
+  if (param) {
+    const parsed = parseISO(param)
+    if (isValid(parsed)) return format(parsed, 'yyyy-MM-dd')
+  }
+  return format(new Date(), 'yyyy-MM-dd')
+}
+
 export default function PresetsScreen() {
   const { data: presets, isLoading } = usePresets()
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [activePreset, setActivePreset] = useState<FoodPreset | 'new' | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchParams] = useSearchParams()
+  const entryDate = getEntryDate(searchParams)
+
+  const filteredPresets = presets?.filter((p) =>
+    p.name.toLowerCase().includes(searchQuery.toLowerCase().trim()),
+  )
+
+  const isModalOpen = activePreset != null
+  const editingPreset = activePreset === 'new' ? null : activePreset
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="border-b px-4 py-3 bg-card">
+      {/* <div className="border-b px-4 py-3 bg-card">
         <h1 className="text-lg font-bold">Presets</h1>
         <p className="text-sm text-muted-foreground">Tap to quick-add an entry</p>
-      </div>
+      </div> */}
 
       <div className="max-w-lg mx-auto p-4 space-y-3 pb-24">
+        <Button
+          size="icon"
+          className="fixed right-4 bottom-20 h-14 w-14 rounded-full shadow-lg"
+          onClick={() => setActivePreset('new')}
+          aria-label="Add preset"
+        >
+          <Plus className="h-6 w-6" />
+        </Button>
+
+        <Input
+          type="text"
+          placeholder="Search presets"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+
         {isLoading ? (
           Array.from({ length: 5 }).map((_, i) => <PresetSkeleton key={i} />)
         ) : !presets || presets.length === 0 ? (
@@ -203,24 +337,29 @@ export default function PresetsScreen() {
             title="No presets yet"
             description="Save foods you eat often to add them quickly next time."
           />
+        ) : filteredPresets?.length === 0 ? (
+          <EmptyState
+            icon={Bookmark}
+            title="No matches"
+            description={`No presets found for "${searchQuery.trim()}".`}
+          />
         ) : (
-          presets.map((p) =>
-            editingId === p.id ? (
-              <EditPresetForm
-                key={p.id}
-                preset={p}
-                onCancel={() => setEditingId(null)}
-              />
-            ) : (
-              <PresetRow
-                key={p.id}
-                preset={p}
-                onEdit={(preset) => setEditingId(preset.id)}
-              />
-            ),
-          )
+          filteredPresets?.map((p) => (
+            <PresetRow
+              key={p.id}
+              preset={p}
+              onEdit={(preset) => setActivePreset(preset)}
+              date={entryDate}
+            />
+          ))
         )}
       </div>
+
+      <PresetFormModal
+        preset={editingPreset}
+        open={isModalOpen}
+        onOpenChange={(open) => !open && setActivePreset(null)}
+      />
     </div>
   )
 }

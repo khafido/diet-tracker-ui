@@ -1,18 +1,16 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { Plus, UtensilsCrossed } from 'lucide-react'
+import { UtensilsCrossed } from 'lucide-react'
 import { useDailyLog } from '@/hooks/useDailyLog'
 import { MEAL_TYPES } from '@/api/types'
 import { useEntryFormStore } from '@/store/entryFormStore'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import DateNav from '@/components/DateNav'
 import WeightInput from '@/components/WeightInput'
 import SummaryCard from '@/components/SummaryCard'
 import MealSection from '@/components/MealSection'
 import EmptyState from '@/components/EmptyState'
-import EntryFormScreen from './EntryFormScreen'
 
 function SummaryCardSkeleton() {
   return (
@@ -86,6 +84,7 @@ export default function DailyLogScreen() {
                 <MealSection
                   key={type}
                   type={type}
+                  date={dateStr}
                   entries={entries.filter((e) => e.meal_type === type)}
                 />
               ))
@@ -98,19 +97,9 @@ export default function DailyLogScreen() {
               />
             )}
 
-            <Button
-              onClick={() => openForCreate(dateStr)}
-              className="w-full"
-              size="lg"
-            >
-              <Plus className="mr-2 h-5 w-5" />
-              Add Entry
-            </Button>
           </>
         )}
       </div>
-
-      <EntryFormScreen />
     </div>
   )
 }
