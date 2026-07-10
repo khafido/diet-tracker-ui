@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { UtensilsCrossed, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useDailyLog } from '@/hooks/useDailyLog'
 import { MEAL_TYPES } from '@/api/types'
 import type { MealType } from '@/api/types'
@@ -13,7 +13,6 @@ import WeightInput from '@/components/WeightInput'
 import SummaryCard from '@/components/SummaryCard'
 import MealSection from '@/components/MealSection'
 import PresetPicker from '@/components/PresetPicker'
-import EmptyState from '@/components/EmptyState'
 
 function SummaryCardSkeleton() {
   return (
@@ -67,8 +66,6 @@ export default function DailyLogScreen() {
     setSearchParams({ date: format(newDate, 'yyyy-MM-dd') }, { replace: true })
   }
 
-  const hasEntries = entries.length > 0
-
   return (
     <div className="min-h-screen bg-background">
       <DateNav date={date} onChange={handleDateChange} />
@@ -95,26 +92,17 @@ export default function DailyLogScreen() {
               Add Manual Entry
             </Button>
 
-            {hasEntries ? (
-              MEAL_TYPES.map((type) => (
-                <MealSection
-                  key={type}
-                  type={type}
-                  entries={entries.filter((e) => e.meal_type === type)}
-                  onAddFromPreset={(type) => {
-                    setPresetMealType(type)
-                    setPresetPickerOpen(true)
-                  }}
-                />
-              ))
-            ) : (
-              <EmptyState
-                icon={UtensilsCrossed}
-                title="No entries yet"
-                description="Start tracking your first meal of the day."
-                action={{ label: 'Add Manual Entry', onClick: () => openForCreate(dateStr) }}
+            {MEAL_TYPES.map((type) => (
+              <MealSection
+                key={type}
+                type={type}
+                entries={entries.filter((e) => e.meal_type === type)}
+                onAddFromPreset={(type) => {
+                  setPresetMealType(type)
+                  setPresetPickerOpen(true)
+                }}
               />
-            )}
+            ))}
 
           </>
         )}
