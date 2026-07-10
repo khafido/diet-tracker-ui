@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { UtensilsCrossed } from 'lucide-react'
+import { UtensilsCrossed, Plus } from 'lucide-react'
 import { useDailyLog } from '@/hooks/useDailyLog'
 import { MEAL_TYPES } from '@/api/types'
+import type { MealType } from '@/api/types'
 import { useEntryFormStore } from '@/store/entryFormStore'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
 import DateNav from '@/components/DateNav'
 import WeightInput from '@/components/WeightInput'
 import SummaryCard from '@/components/SummaryCard'
 import MealSection from '@/components/MealSection'
+import PresetPicker from '@/components/PresetPicker'
 import EmptyState from '@/components/EmptyState'
 
 function SummaryCardSkeleton() {
@@ -42,6 +45,10 @@ export default function DailyLogScreen() {
 
   const dateStr = format(date, 'yyyy-MM-dd')
   const openForCreate = useEntryFormStore((s) => s.openForCreate)
+  const prefillFromPreset = useEntryFormStore((s) => s.prefillFromPreset)
+
+  const [presetPickerOpen, setPresetPickerOpen] = useState(false)
+  const [presetMealType, setPresetMealType] = useState<MealType | null>(null)
 
   const { entries, goals, weight, isLoading } = useDailyLog(dateStr)
 
@@ -79,13 +86,25 @@ export default function DailyLogScreen() {
             <WeightInput date={dateStr} entry={weight} />
             <SummaryCard goals={goals} totals={totals} />
 
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => openForCreate(dateStr)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Manual Entry
+            </Button>
+
             {hasEntries ? (
               MEAL_TYPES.map((type) => (
                 <MealSection
                   key={type}
                   type={type}
-                  date={dateStr}
                   entries={entries.filter((e) => e.meal_type === type)}
+                  onAddFromPreset={(type) => {
+                    setPresetMealType(type)
+                    setPresetPickerOpen(true)
+                  }}
                 />
               ))
             ) : (
@@ -93,13 +112,21 @@ export default function DailyLogScreen() {
                 icon={UtensilsCrossed}
                 title="No entries yet"
                 description="Start tracking your first meal of the day."
-                action={{ label: 'Add Entry', onClick: () => openForCreate(dateStr) }}
+                action={{ label: 'Add Manual Entry', onClick: () => openForCreate(dateStr) }}
               />
             )}
 
           </>
         )}
       </div>
+
+      <PresetPicker
+        open={presetPickerOpen}
+        onOpenChange={setPresetPickerOpen}
+        onSelect={(preset) => {
+          prefillFromPreset(preset, dateStr, presetMealType ?? undefined)
+        }}
+      />
     </div>
   )
 }

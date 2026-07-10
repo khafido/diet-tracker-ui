@@ -63,6 +63,7 @@ export default function EntryFormScreen() {
       } else if (prefillPreset) {
         setForm({
           ...emptyForm(date),
+          meal_type: defaultMealType ?? 'breakfast',
           name: prefillPreset.name,
           calories_per_100g: prefillPreset.calories_per_100g != null ? String(prefillPreset.calories_per_100g) : '',
           protein_per_100g: prefillPreset.protein_per_100g != null ? String(prefillPreset.protein_per_100g) : '',

@@ -11,6 +11,8 @@ import { apiFetch } from '../api/client'
 import type { FoodEntry, WeightEntry } from '../api/types'
 
 function computeTotals(entries: FoodEntry[]) {
+  console.log('Computing totals for entries:', entries);
+  console.log('Total calories:', entries.reduce((sum, e) => Number(sum) + Number(e.calories), 0));
   return {
     calories: entries.reduce((sum, e) => sum + e.calories, 0),
     count: entries.length,
@@ -56,6 +58,7 @@ export function useHistory(range: 'week' | 'month', anchorDate: Date): { days: D
   const weightByDate = new Map((weightQuery.data ?? []).map((w) => [w.date, w.weight_kg]))
   const isLoading = entriesQueries.some((q) => q.isLoading) || weightQuery.isLoading
 
+  console.log({ entriesQueries })
   const results: DaySummary[] = days.map((d, i) => {
     const dateStr = format(d, 'yyyy-MM-dd')
     return {

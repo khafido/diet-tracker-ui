@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sunrise, Sun, Moon, Cookie, Pencil, Bookmark, Trash2, Plus } from 'lucide-react'
+import { Sunrise, Sun, Moon, Cookie, Pencil, Bookmark, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -14,7 +14,7 @@ import { useCreatePreset } from '@/hooks/usePresets'
 interface MealSectionProps {
   type: MealType
   entries: FoodEntry[]
-  date: string
+  onAddFromPreset?: (type: MealType) => void
 }
 
 const mealIcons: Record<MealType, typeof Sunrise> = {
@@ -28,9 +28,8 @@ function fmtOpt(val: number | null): string {
   return val != null ? String(Math.round(val * 10) / 10) : '—'
 }
 
-export default function MealSection({ type, entries, date }: MealSectionProps) {
+export default function MealSection({ type, entries, onAddFromPreset }: MealSectionProps) {
   const openForEdit = useEntryFormStore((s) => s.openForEdit)
-  const openForCreate = useEntryFormStore((s) => s.openForCreate)
   const deleteMutation = useDeleteEntry()
   const createPresetMutation = useCreatePreset()
   const [deleteTarget, setDeleteTarget] = useState<FoodEntry | null>(null)
@@ -79,10 +78,10 @@ export default function MealSection({ type, entries, date }: MealSectionProps) {
           variant="ghost"
           size="icon"
           className="h-8 w-8"
-          onClick={() => openForCreate(date, type)}
-          title={`Add ${MEAL_LABELS[type].toLowerCase()}`}
+          onClick={() => onAddFromPreset?.(type)}
+          title={`Add ${MEAL_LABELS[type].toLowerCase()} from preset`}
         >
-          <Plus className="h-4 w-4" />
+          <Bookmark className="h-4 w-4" />
         </Button>
       </div>
 
@@ -91,7 +90,7 @@ export default function MealSection({ type, entries, date }: MealSectionProps) {
           <EmptyState
             icon={Icon}
             title={`No ${MEAL_LABELS[type].toLowerCase()}`}
-            description="Tap + Add Entry to log something for this meal."
+            description="Tap the bookmark icon to add from a preset."
           />
         ) : (
           <>
